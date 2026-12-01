@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1.7
+FROM ubuntu:22.04
+
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+
+ARG ANDROID_CMDLINE_TOOLS_VERSION=11076708
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+    ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/lib/jvm/java-17-openjdk-amd64/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    unzip \
+    openjdk-17-jdk-headless \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '*' \
+    && mkdir -p "$ANDROID_HOME/cmdline-tools" \
+    && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
+      "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS_VERSION}_latest.zip" \
+      -o /tmp/cmdline-tools.zip \
+    && unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools" \
+    && mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest" \
+    && rm -f /tmp/cmdline-tools.zip \
+    && yes | sdkmanager --licenses >/dev/null 2>&1 || true \
+    && sdkmanager --install \
+      "platform-tools" \
+      "platforms;android-37.0" \
+      "build-tools;37.0.0" \
+    && java -version
